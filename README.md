@@ -3,9 +3,40 @@
 [![CI](https://github.com/PlatformStackPulse/tf-atom-sns-topic-policy-aws/actions/workflows/ci.yml/badge.svg)](https://github.com/PlatformStackPulse/tf-atom-sns-topic-policy-aws/actions/workflows/ci.yml)
 ![Terraform](https://img.shields.io/badge/terraform-%3E%3D1.6.0-blueviolet)
 
-## Purpose
+Terraform atom that attaches a resource-based access policy (`aws_sns_topic_policy`) to an existing AWS SNS topic.
 
-Terraform atom: AWS SNS Topic Policy - attaches a resource-based policy to a topic.
+## Features
+
+- Attaches a JSON resource policy to an existing SNS topic via `aws_sns_topic_policy`.
+- Non-empty validation on both `topic_arn` and `policy` inputs — fails fast on misconfiguration.
+- Full [tf-label](https://github.com/PlatformStackPulse/tf-label) context support (namespace / stage / name / tags / `enabled`) for consistent naming and tagging.
+- `enabled` toggle to conditionally create (or suppress) the policy without removing the module from your configuration.
+
+## Usage
+
+```hcl
+module "sns_topic_policy" {
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-sns-topic-policy-aws.git?ref=v1.0.0"
+
+  namespace = "eg"
+  stage     = "prod"
+  name      = "alerts"
+
+  topic_arn = aws_sns_topic.alerts.arn
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "AllowCloudWatchPublish"
+        Effect    = "Allow"
+        Principal = { Service = "cloudwatch.amazonaws.com" }
+        Action    = "SNS:Publish"
+        Resource  = aws_sns_topic.alerts.arn
+      }
+    ]
+  })
+}
+```
 
 ## Module Documentation
 
@@ -65,3 +96,20 @@ Terraform atom: AWS SNS Topic Policy - attaches a resource-based policy to a top
 |------|-------------|
 | <a name="output_enabled"></a> [enabled](#output\_enabled) | Whether the module is enabled |
 <!-- END_TF_DOCS -->
+
+## Tests
+
+Unit tests use the Terraform test framework with a mock AWS provider (no real AWS calls, no credentials required) and assert on plan-known values only.
+
+```bash
+# Unit tests (mock provider — no AWS credentials needed)
+terraform init -backend=false
+terraform test -test-directory=tests/unit
+
+# Or via the Makefile
+make test-unit
+```
+
+- `tests/unit/main_test.tftest.hcl`
+  - `creates_when_enabled` — asserts exactly one `aws_sns_topic_policy` is planned, that it targets the supplied `topic_arn`, and that the `enabled` output is `true`.
+  - `disabled_creates_nothing` — asserts no resources are planned and the `enabled` output is `false` when `enabled = false`.
