@@ -22,7 +22,7 @@ Terraform atom that attaches a resource-based access policy (`aws_sns_topic_poli
 
 ```hcl
 module "sns_topic_policy" {
-  source = "git::https://github.com/PlatformStackPulse/tf-atom-sns-topic-policy-aws.git?ref=v1.0.0"
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-sns-topic-policy-aws.git?ref=v1.1.0"
 
   namespace = "eg"
   stage     = "prod"
